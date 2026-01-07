@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multi-Cipher Encryptor & Decryptor</title>
+    <style>
+        body {
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+}
+
+.container {
+    width: 700px;
+    margin: auto;
+    padding: 20px;
+    background: white;
+    text-align: center;
+    border-radius: 10px;
+}
+
+input, select {
+    width: 90%;
+    padding: 10px;
+    margin: 8px 0;
+    font-size: 16px;
+}
+
+.buttons button {
+    padding: 10px 15px;
+    margin: 5px;
+    border: none;
+    cursor: pointer;
+}
+
+.enc { background: lightblue; }
+.dec { background: lightgreen; }
+.copy { background: lightyellow; }
+.save { background: orange; }
+.clear { background: red; color: white; }
+.theme { background: gray; color: white; }
+
+#output {
+    margin-top: 20px;
+    font-size: 18px;
+    color: blue;
+    word-wrap: break-word;
+}
+
+.dark {
+    background: #2e2e2e;
+    color: white;
+}
+
+.dark .container {
+    background: #3b3b3b;
+}
+
+.dark input, 
+.dark select {
+    background: #555;
+    color: white;
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Encryption & Decryption System</h1>
+        <h1>Create By SM Atiqur Rahman Limon</h1>
+
+        <label>Enter your text:</label>
+        <input type="text" id="inputText">
+
+        <label>Select Cipher:</label>
+        <select id="cipherMode">
+            <option>Morse Code</option>
+            <option>Caesar Cipher</option>
+            <option>Vigenère Cipher</option>
+            <option>Binary Code</option>
+        </select>
+
+        <label>Enter Key (if needed):</label>
+        <input type="text" id="keyText">
+
+        <div class="buttons">
+            <button onclick="process('encrypt')" class="enc">Encrypt</button>
+            <button onclick="process('decrypt')" class="dec">Decrypt</button>
+            <button onclick="copyText()" class="copy">Copy</button>
+            <button onclick="saveText()" class="save">Save</button>
+            <button onclick="clearAll()" class="clear">Clear</button>
+            <button onclick="toggleTheme()" class="theme">Toggle Dark Mode</button>
+        </div>
+
+        <div id="output">Encrypted/Decrypted Text Will Appear Here</div>
+    </div>
+
+    <script>
+        const morseDict = {
+    A: ".-", B: "-...", C: "-.-.", D: "-..",
+    E: ".", F: "..-.", G: "--.", H: "....",
+    I: "..", J: ".---", K: "-.-", L: ".-..",
+    M: "--", N: "-.", O: "---", P: ".--.",
+    Q: "--.-", R: ".-.", S: "...", T: "-",
+    U: "..-", V: "...-", W: ".--", X: "-..-",
+    Y: "-.--", Z: "--..",
+    1: ".----", 2: "..---", 3: "...--",
+    4: "....-", 5: ".....", 6: "-....",
+    7: "--...", 8: "---..", 9: "----.",
+    0: "-----", " ": "/"
+};
+
+const invMorse = Object.fromEntries(
+    Object.entries(morseDict).map(([k, v]) => [v, k])
+);
+
+function caesar(text, key, encrypt = true) {
+    let result = "";
+    let shift = encrypt ? key : -key;
+    for (let ch of text.toUpperCase()) {
+        if (ch >= "A" && ch <= "Z") {
+            result += String.fromCharCode(
+                ((ch.charCodeAt(0) - 65 + shift) % 26 + 26) % 26 + 65
+            );
+        } else {
+            result += ch;
+        }
+    }
+    return result;
+}
+
+function vigenere(text, key, encrypt = true) {
+    let result = "";
+    key = key.toUpperCase();
+    let j = 0;
+    for (let ch of text.toUpperCase()) {
+        if (ch >= "A" && ch <= "Z") {
+            let shift = key[j % key.length].charCodeAt(0) - 65;
+            if (!encrypt) shift = -shift;
+            result += String.fromCharCode(
+                ((ch.charCodeAt(0) - 65 + shift) % 26 + 26) % 26 + 65
+            );
+            j++;
+        } else {
+            result += ch;
+        }
+    }
+    return result;
+}
+
+function process(action) {
+    const text = document.getElementById("inputText").value;
+    const key = document.getElementById("keyText").value;
+    const mode = document.getElementById("cipherMode").value;
+    let result = "";
+
+    if ((mode === "Caesar Cipher" || mode === "Vigenère Cipher") && !key) {
+        alert("Key is required");
+        return;
+    }
+
+    if (mode === "Caesar Cipher") {
+        result = caesar(text, parseInt(key), action === "encrypt");
+    } else if (mode === "Vigenère Cipher") {
+        result = vigenere(text, key, action === "encrypt");
+    } else if (mode === "Morse Code") {
+        result = action === "encrypt"
+            ? text.split("").map(c => morseDict[c.toUpperCase()] || "").join(" ")
+            : text.split(" ").map(c => invMorse[c] || "").join("");
+    } else if (mode === "Binary Code") {
+        result = action === "encrypt"
+            ? text.split("").map(c => c.charCodeAt(0).toString(2).padStart(8, "0")).join(" ")
+            : text.split(" ").map(b => String.fromCharCode(parseInt(b, 2))).join("");
+    }
+
+    document.getElementById("output").innerText = result;
+}
+
+function copyText() {
+    navigator.clipboard.writeText(
+        document.getElementById("output").innerText
+    );
+    alert("Copied to clipboard");
+}
+
+function saveText() {
+    const text = document.getElementById("output").innerText;
+    const blob = new Blob([text], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "result.txt";
+    a.click();
+}
+
+function clearAll() {
+    inputText.value = "";
+    keyText.value = "";
+    output.innerText = "Encrypted/Decrypted Text Will Appear Here";
+}
+
+function toggleTheme() {
+    document.body.classList.toggle("dark");
+}
+    </script>
+</body>
+</html>
